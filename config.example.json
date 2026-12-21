@@ -8,6 +8,7 @@
   "notify": {
     "channel": "console",
     "maxItemsPerMessage": 8,
+    "dailySummaryHour": 20,
     "telegram": { "botToken": "", "chatId": "" },
     "whatsapp": { "phone": "+5511999999999", "apiKey": "" },
     "twilio": {

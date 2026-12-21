@@ -127,6 +127,20 @@ o erro aparece no log e basta rodar `npm run link:whatsapp` de novo.
 > mensagem para você mesmo o risco é baixo, mas o WhatsApp pode desvincular o
 > dispositivo de tempos em tempos. Não use para spam nem para terceiros.
 
+**Como as notificações chegam:**
+- Cada imóvel novo vira um **card separado com foto**: `🆕 NOVO ACHADO — <busca>`
+  (até 8 por rodada). Se a foto falhar, o texto vai do mesmo jeito.
+- Depois das **20h (Brasília)** sai um **📊 Resumo do dia** com os achados das
+  últimas 24h (`notify.dailySummaryHour` no `config.json` para mudar a hora).
+- Dica: no WhatsApp, **fixe** o chat "Mensagens para mim mesmo" e ative
+  notificação personalizada para ele — assim ele não some no meio dos outros.
+- **Comandos por mensagem não funcionam no WhatsApp:** o robô só conecta por
+  ~1 minuto a cada rodada, e o WhatsApp não sincroniza mensagens que você manda
+  para você mesmo enquanto o dispositivo está offline. Para interagir use o app
+  "Meus Achados" (favoritar / já vi). Se quiser comandos de verdade
+  (`/status`, `/pausar`), o caminho é um bot no **Telegram** (grátis) ou um
+  segundo número de WhatsApp dedicado só ao robô.
+
 Para trocar de número ou refazer o pareamento: `npm run link:whatsapp -- --force`.
 
 ### 🚫 WhatsApp grátis (CallMeBot) — indisponível no momento
@@ -227,71 +241,81 @@ node src/index.js --debug      # salva print+HTML em data/debug/ quando falhar
 node src/index.js --stats      # quantos anúncios já vistos
 ```
 
+## App no celular — "Meus Achados" (PWA com PIN)
+
+**https://euverno.github.io/procurar-casas/**
+
+Um app instalável (ícone na tela inicial) com **todos os imóveis encontrados**,
+foto, preço, bairro, link, filtros (todos / novos / favoritos / busca / site).
+- Os dados ficam **criptografados com o seu PIN** (AES-256-GCM); sem o PIN
+  ninguém lê o arquivo, mesmo com o repositório público.
+- **Favoritos** e **"já vi"** ficam salvos só no seu celular.
+- Atualiza sozinho quando aberto e funciona offline com a última lista.
+- Para instalar: no Android, menu do Chrome → **Instalar app**; no iPhone,
+  Safari → Compartilhar → **Adicionar à Tela de Início**.
+- O PIN está guardado no secret `APP_PIN` do GitHub e em `data/app-pin.txt`
+  no Mac. Para trocar: mude o secret `APP_PIN` (o próximo run re-gera o app)
+  e atualize `data/app-pin.txt`. O `STATE_KEY` **não** é o PIN do app.
+
+---
+
 ## Rodar 24h grátis no GitHub Actions (sem precisar do seu PC ligado)
 
-O robô roda sozinho nos servidores do GitHub a cada 30 minutos. O estado
-(anúncios já vistos, sessão do WhatsApp e cookies do Facebook) fica salvo
-**criptografado** no branch `state` do próprio repositório — nada de senha ou
-sessão fica exposto, mesmo com o repositório público.
+O robô roda nos servidores do GitHub. O estado (anúncios já vistos, sessão do
+WhatsApp e cookies do Facebook) fica salvo **criptografado** no branch `state`
+do próprio repositório — nada de senha ou sessão fica exposto, mesmo com o
+repositório público.
 
 > Por que público? Repositórios públicos têm minutos **ilimitados** no Actions.
 > Em repositório privado o limite é 2.000 min/mês (com varredura a cada 30 min
 > pode estourar; nesse caso use `cron: "0 */2 * * *"` no workflow).
 
-### Passo a passo (uma vez)
+### ⚠️ Agendador confiável (importante)
 
-1. Crie um repositório no GitHub (ex.: `procurar-casas`), **público**, vazio.
-2. No seu Mac, dentro da pasta do projeto:
+O `schedule` do GitHub Actions **não é pontual**: em 2026 vários usuários
+relatam execuções atrasadas por horas ou perdidas. Por isso o recomendado é
+disparar o workflow por fora, de graça, com o **Google Apps Script** — o token
+fica só na sua conta Google (não passa por mim nem por terceiros):
 
-```bash
-# 1) Cookies do Facebook (usa o login que já está em data/chrome-profile)
-npm run export:fb
+1. Crie um **fine-grained token** em
+   <https://github.com/settings/personal-access-tokens/new>:
+   - Repository access: **Only select repositories** → `procurar-casas`
+   - Repository permissions → **Actions: Read and write** (o resto em Read-only)
+   - Gere e copie o token.
+2. Abra <https://script.google.com> → **Novo projeto**.
+3. Apague o conteúdo e cole o arquivo
+   [`scripts/apps-script-agendador.gs`](scripts/apps-script-agendador.gs).
+4. ⚙️ **Configurações do projeto → Propriedades do script → Adicionar**:
+   `GITHUB_TOKEN` = o token do passo 1.
+5. Rode a função `dispararMonitor` uma vez e autorize.
+6. ⏰ **Triggers → Adicionar gatilho**: `dispararMonitor`, baseado em tempo,
+   **a cada 30 minutos** (ou 15 min).
 
-# 2) Gere uma chave forte e guarde uma cópia (ex.: gerenciador de senhas)
-openssl rand -hex 24        # copie o valor gerado
+O agendador interno do GitHub pode continuar ativo como reserva: se os dois
+dispararem juntos, um espera o outro (concurrency) e não duplica avisos.
 
-# 3) Empacote o estado criptografado (config + banco + WhatsApp + Facebook)
-STATE_KEY="COLE_A_CHAVE_AQUI" npm run state:pack
-```
+### Passo a passo inicial (já feito neste repo)
 
-3. Envie o código e o estado inicial para o GitHub:
-
-```bash
-git init && git add -A && git commit -m "monitor de aluguéis"
-git branch -M main
-git remote add origin https://github.com/SEU_USUARIO/procurar-casas.git
-git push -u origin main
-
-# branch state (só o arquivo criptografado)
-BLOB=$(git hash-object -w data/state.enc)
-TREE=$(printf '100644 blob %s\tstate.enc\n' "$BLOB" | git mktree)
-COMMIT=$(echo "estado inicial" | git commit-tree "$TREE")
-git push origin "$COMMIT:refs/heads/state"
-```
-
-4. No GitHub: **Settings → Secrets and variables → Actions → New repository secret**
-   - Nome: `STATE_KEY`
-   - Valor: a mesma chave do passo 2
-
-5. Aba **Actions → Monitor de aluguéis → Run workflow** para testar agora.
-   Depois ele roda sozinho a cada 30 min (o GitHub pode atrasar alguns minutos).
-
-6. Desligue o agendador local para não rodar duas vezes:
-
-```bash
-npm run schedule:remove
-```
+1. Cookies do Facebook → `npm run export:fb`
+2. Chave do estado → `openssl rand -hex 24` → `STATE_KEY="..." npm run state:pack`
+3. Secrets no GitHub (**Settings → Secrets and variables → Actions**):
+   - `STATE_KEY`: a chave do estado
+   - `APP_PIN`: o PIN do app
+4. Código no branch `main`, `data/state.enc` no branch `state`, e Pages em
+   **Settings → Pages → Deploy from a branch: `main` / `/docs`**.
 
 ### Quando precisar renovar algo
 
-- **Sessão do WhatsApp caiu** (o erro aparece no log do Actions):
-  `npm run link:whatsapp` → `npm run export:fb` (opcional) →
-  `STATE_KEY="..." npm run state:pack` → envie o novo `state.enc` para o branch
-  `state` (repita os dois comandos de `git hash-object`/`git push` do passo 3).
+- **Sessão do WhatsApp caiu** (erro no log do Actions): `npm run link:whatsapp`
+  (QR) → `npm run export:fb` → `STATE_KEY="..." npm run state:pack` → envie o
+  novo `data/state.enc` para o branch `state` (comandos `git hash-object` /
+  `git push` do README).
 - **Facebook pediu login de novo**: `npm run login:facebook` → `npm run export:fb`
-  → `state:pack` → atualize o branch `state`.
-- **Ver o que já foi notificado**: no GitHub, branch `state` é só o blob
-  criptografado. Localmente, depois de restaurar, `node src/index.js --stats`.
+  → `STATE_KEY="..." npm run state:pack` → atualize o branch `state`.
+- **Rodar/testar o app localmente**: `APP_PIN="..." npm run app:build`
+  (gera `docs/data.enc.json`).
+- **Ver o que já foi notificado**: restaure o estado e rode
+  `node src/index.js --stats`.
 
 > ⚠️ Em IP de datacenter (GitHub Actions) a OLX pode pedir captcha/403 e o
 > Facebook pode pedir verificação extra. Se um dos dois bloquear, o outro
@@ -354,7 +378,10 @@ scripts/
   login-facebook.js   login único
   export-fb-session.js exporta cookies do Facebook p/ GitHub Actions
   state.js            empacota/restaura o estado criptografado
+  build-app.js        gera o app com PIN (docs/data.enc.json)
+  apps-script-agendador.gs  agendador externo confiável (Google Apps Script)
   link-whatsapp.js    pareia seu WhatsApp (QR)
   schedule.js         agendamento (launchd)
+docs/                 app "Meus Achados" (PWA) publicado no GitHub Pages
 .github/workflows/monitor.yml   robô rodando grátis no GitHub Actions
 ```
