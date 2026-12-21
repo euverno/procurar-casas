@@ -14,6 +14,8 @@ const brl = (v) =>
   v == null ? "preço não informado" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const siteName = (s) => (s === "olx" ? "OLX" : s === "facebook" ? "Marketplace" : s);
 const shortSearch = (s) => String(s ?? "").split(" — ")[0];
+const icon = (name) =>
+  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 
 function b64buf(b64) {
   const bin = atob(b64);
@@ -104,23 +106,25 @@ function cardHtml(l) {
   const isNew = !seen;
   const img = l.image
     ? `<img src="${esc(l.image)}" loading="lazy" referrerpolicy="no-referrer" alt="">`
-    : `<div class="ph">🏠</div>`;
-  const meta = [brl(l.price), l.location ? esc(l.location) : null].filter(Boolean).join(" • ");
+    : `<div class="ph">${icon("home")}</div>`;
+  const favLabel = fav ? "Remover dos favoritos" : "Favoritar";
+  const seenLabel = seen ? "Marcar como novo" : "Já vi";
   return `
   <article class="card ${isNew ? "is-new" : ""}" data-id="${esc(l.id)}">
-    <a class="thumb" href="${esc(l.url)}" target="_blank" rel="noopener" data-open>
+    <a class="thumb" href="${esc(l.url)}" target="_blank" rel="noopener" data-open aria-label="Abrir anúncio: ${esc(l.title)}">
       ${img}
       <span class="badge site-${esc(l.site)}">${esc(siteName(l.site))}</span>
-      ${isNew ? '<span class="badge new">NOVO</span>' : ""}
+      ${isNew ? '<span class="badge new">Novo</span>' : ""}
     </a>
     <div class="body">
       <h2>${esc(l.title)}</h2>
-      <p class="meta">${meta || "preço não informado"}</p>
-      <p class="when">${esc(timeAgo(l.at))}${l.search ? ` • ${esc(shortSearch(l.search))}` : ""}</p>
+      <p class="price">${brl(l.price)}</p>
+      ${l.location ? `<p class="location">${esc(l.location)}</p>` : ""}
+      <p class="when">${esc(timeAgo(l.at))}${l.search ? ` · ${esc(shortSearch(l.search))}` : ""}</p>
       <div class="card-actions">
-        <a class="primary" href="${esc(l.url)}" target="_blank" rel="noopener" data-open>Ver anúncio</a>
-        <button class="icon ${fav ? "on" : ""}" data-fav title="${fav ? "Remover dos favoritos" : "Favoritar"}">${fav ? "★" : "☆"}</button>
-        <button class="icon ${seen ? "on" : ""}" data-seen title="${seen ? "Marcar como novo" : "Já vi"}">${seen ? "✓" : "○"}</button>
+        <a class="open-link" href="${esc(l.url)}" target="_blank" rel="noopener" data-open>Ver anúncio ${icon("arrow")}</a>
+        <button class="icon-btn fav ${fav ? "is-on" : ""}" data-fav aria-pressed="${fav}" aria-label="${favLabel}" title="${favLabel}">${icon("heart")}</button>
+        <button class="icon-btn seen ${seen ? "is-on" : ""}" data-seen aria-pressed="${seen}" aria-label="${seenLabel}" title="${seenLabel}">${icon("check")}</button>
       </div>
     </div>
   </article>`;
@@ -139,7 +143,14 @@ function render() {
   $("#empty").hidden = visible.length > 0;
 
   for (const img of document.querySelectorAll(".thumb img")) {
-    img.addEventListener("error", () => img.closest(".thumb")?.classList.add("noimg"), { once: true });
+    const onError = () => {
+      const thumb = img.closest(".thumb");
+      if (!thumb) return;
+      thumb.classList.add("noimg");
+      if (!thumb.querySelector(".ph")) thumb.insertAdjacentHTML("afterbegin", `<div class="ph">${icon("home")}</div>`);
+    };
+    img.addEventListener("error", onError, { once: true });
+    if (img.complete && img.naturalWidth === 0) onError();
   }
 }
 
@@ -224,10 +235,12 @@ $("#logout").addEventListener("click", () => {
 $("#refresh").addEventListener("click", async () => {
   const btn = $("#refresh");
   btn.disabled = true;
-  btn.textContent = "…";
+  btn.classList.add("is-busy");
+  btn.setAttribute("aria-busy", "true");
   const ok = await unlock(state.pin || storedPin(), { silent: true });
   btn.disabled = false;
-  btn.textContent = "⟳";
+  btn.classList.remove("is-busy");
+  btn.removeAttribute("aria-busy");
   if (!ok) showLock("PIN expirado? Entre de novo.");
 });
 
@@ -241,11 +254,15 @@ $("#site").addEventListener("change", (ev) => {
   render();
 });
 
-document.querySelectorAll(".chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
-    chip.classList.add("active");
-    state.filter = chip.dataset.filter;
+document.querySelectorAll(".seg").forEach((seg) => {
+  seg.addEventListener("click", () => {
+    document.querySelectorAll(".seg").forEach((s) => {
+      s.classList.remove("is-active");
+      s.setAttribute("aria-selected", "false");
+    });
+    seg.classList.add("is-active");
+    seg.setAttribute("aria-selected", "true");
+    state.filter = seg.dataset.filter;
     render();
   });
 });

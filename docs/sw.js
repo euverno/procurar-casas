@@ -1,7 +1,7 @@
 /* Service worker: app instalável e funcionando offline com os últimos dados. */
-const SHELL = "meus-achados-shell-v1";
+const SHELL = "meus-achados-shell-v2";
 const DATA = "meus-achados-data-v1";
-const ASSETS = ["./", "./index.html", "./app.js", "./style.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png"];
+const ASSETS = ["./", "./index.html", "./tokens.css", "./app.js", "./style.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -20,15 +20,19 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   // Dados: rede primeiro (para pegar achados novos), cache como reserva.
+  // A chave ignora o ?t= do cache-buster para funcionar offline.
   if (url.pathname.endsWith("/data.enc.json")) {
+    const key = new Request(`${url.origin}${url.pathname}`);
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(DATA).then((c) => c.put(event.request, copy)).catch(() => {});
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(DATA).then((c) => c.put(key, copy)).catch(() => {});
+          }
           return res;
         })
-        .catch(() => caches.match(event.request)),
+        .catch(async () => (await caches.match(key)) || Response.error()),
     );
     return;
   }

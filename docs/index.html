@@ -5,68 +5,87 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Meus Achados — aluguéis</title>
   <meta name="description" content="Imóveis para alugar encontrados pelo robô, com foto, preço e link.">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#f5f1e8">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Meus Achados">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./tokens.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <!-- Ícones: Lucide (licença ISC), grade 24, traço 2. -->
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  </svg>
+
   <section id="lock" class="lock">
-    <div class="lock-card">
-      <div class="logo">🏠</div>
-      <h1>Meus Achados</h1>
-      <p>Casas e apartamentos para alugar em Recife e Jaboatão, atualizados pelo robô.<br>Digite seu PIN para abrir.</p>
+    <div class="lock-inner">
+      <p class="wordmark">Meus Achados</p>
+      <h1>Casas e apartamentos para alugar</h1>
+      <p class="lock-lead">Recife e Jaboatão, atualizados pelo robô. Digite seu PIN para abrir.</p>
       <form id="pin-form" autocomplete="on">
-        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" maxlength="24" required>
+        <label class="field-label" for="pin">PIN de acesso</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="24" required>
         <label class="remember"><input id="remember" type="checkbox" checked> Lembrar neste aparelho</label>
-        <button type="submit" id="enter">Entrar</button>
+        <button type="submit" id="enter" class="btn-primary">Entrar</button>
       </form>
-      <p id="pin-error" class="error" hidden></p>
-      <p class="hint">O PIN está no secret <code>APP_PIN</code> do GitHub (e em <code>data/app-pin.txt</code> no Mac).</p>
+      <p id="pin-error" class="error" role="alert" hidden></p>
     </div>
   </section>
 
   <main id="app" hidden>
     <header class="top">
-      <div class="brand">
-        <span class="brand-icon">🏠</span>
-        <div>
+      <div class="top-inner">
+        <div class="brand">
           <strong>Meus Achados</strong>
           <small id="updated">—</small>
         </div>
-      </div>
-      <div class="actions">
-        <button id="install" class="ghost" hidden>Instalar</button>
-        <button id="refresh" class="ghost" title="Atualizar agora">⟳</button>
-        <button id="logout" class="ghost" title="Sair">Sair</button>
+        <div class="actions">
+          <button id="install" class="btn-quiet" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-install"></use></svg>Instalar</button>
+          <button id="refresh" class="icon-btn" title="Atualizar agora" aria-label="Atualizar agora"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"></use></svg></button>
+          <button id="logout" class="btn-quiet" title="Sair" aria-label="Sair"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-logout"></use></svg><span class="btn-label">Sair</span></button>
+        </div>
       </div>
     </header>
 
-    <section class="filters">
-      <input id="q" type="search" placeholder="Buscar título, bairro, site..." autocomplete="off">
-      <div class="chips" role="tablist">
-        <button class="chip active" data-filter="all">Todos <b id="c-all">0</b></button>
-        <button class="chip" data-filter="new">Novos <b id="c-new">0</b></button>
-        <button class="chip" data-filter="fav">Favoritos <b id="c-fav">0</b></button>
-      </div>
-      <select id="site" aria-label="Site">
-        <option value="all">Todos os sites</option>
-        <option value="olx">OLX</option>
-        <option value="facebook">Marketplace</option>
-      </select>
-    </section>
+    <div class="wrap">
+      <section class="filters" aria-label="Filtros">
+        <div class="search-field">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="q" type="search" placeholder="Buscar título, bairro ou site" aria-label="Buscar" autocomplete="off">
+        </div>
+        <div class="filter-row">
+          <div class="segmented" role="tablist" aria-label="Filtrar imóveis">
+            <button class="seg is-active" data-filter="all" role="tab" aria-selected="true">Todos <b id="c-all">0</b></button>
+            <button class="seg" data-filter="new" role="tab" aria-selected="false">Novos <b id="c-new">0</b></button>
+            <button class="seg" data-filter="fav" role="tab" aria-selected="false">Favoritos <b id="c-fav">0</b></button>
+          </div>
+          <select id="site" aria-label="Site">
+            <option value="all">Todos os sites</option>
+            <option value="olx">OLX</option>
+            <option value="facebook">Marketplace</option>
+          </select>
+        </div>
+      </section>
 
-    <section id="grid" class="grid"></section>
-    <p id="empty" class="empty" hidden>Nenhum imóvel com esses filtros.</p>
+      <section id="grid" class="grid" aria-live="polite"></section>
+      <p id="empty" class="empty" hidden>Nenhum imóvel com esses filtros.</p>
 
-    <footer class="foot">
-      <span>Atualiza sozinho a cada varredura do robô.</span>
-      <span id="count"></span>
-    </footer>
+      <footer class="foot">
+        <span>Atualiza sozinho a cada varredura do robô.</span>
+        <span id="count"></span>
+      </footer>
+    </div>
   </main>
 
   <script src="./app.js" type="module"></script>

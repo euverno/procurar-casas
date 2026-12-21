@@ -1,0 +1,49 @@
+/* Tokens do app — fonte única de cores, tipografia, espaçamento, forma e movimento. */
+:root {
+  color-scheme: light;
+
+  /* Cores */
+  --color-paper: #f5f1e8;
+  --color-surface: #fffdf8;
+  --color-ink: #201d18;
+  --color-ink-soft: #5c5549;
+  --color-line: #d7d0c2;
+  --color-line-strong: #a89f8e;
+  --color-accent: #983a26;
+  --color-accent-strong: #7c2c1b;
+  --color-accent-soft: #f3e2da;
+  --color-on-accent: #fffaf6;
+  --color-focus: #1f4e79;
+  --color-danger: #a1241a;
+
+  /* Tipografia */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --text-xs: 0.8125rem;   /* 13px — etiquetas e legendas curtas */
+  --text-sm: 0.875rem;    /* 14px — metadados */
+  --text-md: 1rem;        /* 16px — corpo */
+  --text-lg: 1.125rem;    /* 18px — títulos de imóvel e marca */
+  --text-xl: 1.375rem;    /* 22px — preço e título da capa */
+  --text-2xl: 1.75rem;    /* 28px — título da tela de PIN */
+  --leading-tight: 1.3;
+  --leading-body: 1.55;
+
+  /* Espaçamento */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Forma e movimento */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-press: 120ms;
+  --duration-state: 160ms;
+}
