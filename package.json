@@ -19,6 +19,7 @@
     "export:fb": "node scripts/export-fb-session.js",
     "state:pack": "node scripts/state.js pack",
     "state:unpack": "node scripts/state.js unpack",
+    "app:build": "node scripts/build-app.js",
     "schedule:install": "node scripts/schedule.js install",
     "schedule:remove": "node scripts/schedule.js remove",
     "schedule:status": "node scripts/schedule.js status"

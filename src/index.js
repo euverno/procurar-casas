@@ -4,10 +4,40 @@ import { Store } from "./db.js";
 import { launchBrowser, closeBrowser } from "./browser.js";
 import { runSearch } from "./scrapers/index.js";
 import { matchesFilters, dedupeWithinRun } from "./filters.js";
-import { buildMessage, notify } from "./notify.js";
+import { buildDigestMessage, notify, notifyListings } from "./notify.js";
 import { nowBr } from "./util.js";
 
 const SITE_LABEL = { olx: "OLX", facebook: "Marketplace" };
+const siteLabel = (s) => SITE_LABEL[s] ?? s;
+
+/** Data e hora de Brasília (independente do fuso do servidor). */
+const todayBr = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+const hourBr = () =>
+  Number(
+    new Date()
+      .toLocaleString("en-US", { timeZone: "America/Sao_Paulo", hour: "2-digit", hour12: false })
+      .replace(/\D/g, ""),
+  );
+
+/**
+ * Um resumo por dia (padrão: depois das 20h de Brasília) para você não perder
+ * o que chegou, mesmo que as notificações individuais passem batido.
+ */
+async function maybeDailyDigest(cfg, store) {
+  if (cfg.notify.channel === "console") return;
+  const target = cfg.notify.dailySummaryHour ?? 20;
+  const today = todayBr();
+  if (store.getMeta("lastDigestDate") === today || hourBr() < target) return;
+
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const listings = store.listingsSince(since);
+  if (listings.length) {
+    await notify(cfg.notify, buildDigestMessage(listings, siteLabel));
+    console.log(`  resumo diário enviado (${listings.length} imóvel(is))`);
+  }
+  store.setMeta("lastDigestDate", today);
+}
+
 
 /** minúsculas e sem acento (para --search=setubal achar "Setúbal"). */
 const fold = (s) =>
@@ -119,10 +149,14 @@ async function main() {
 
       const limit = cfg.notify.maxItemsPerMessage ?? 8;
       const toSend = fresh.slice(0, limit);
-      const text = buildMessage(search.name, toSend, (s) => SITE_LABEL[s] ?? s);
 
       try {
-        await notify(cfg.notify, text, { dryRun: args.dryRun });
+        await notifyListings(cfg.notify, {
+          searchName: search.name,
+          listings: toSend,
+          siteLabel,
+          dryRun: args.dryRun,
+        });
         // Em simulação não grava: assim o primeiro `npm start` de verdade ainda avisa.
         if (!args.dryRun) for (const l of fresh) store.add(l);
         console.log(args.dryRun ? "  notificação simulada ✔" : "  notificação enviada ✔", "\n");
@@ -130,6 +164,15 @@ async function main() {
         console.error(`  falha ao notificar: ${err.message} (vou tentar de novo na próxima)`);
         allErrors.push({ search: search.name, site: "notify", message: err.message });
         console.log("");
+      }
+    }
+
+    if (!args.dryRun) {
+      try {
+        await maybeDailyDigest(cfg, store);
+      } catch (err) {
+        console.error(`  falha no resumo diário: ${err.message}`);
+        allErrors.push({ search: "resumo diário", site: "notify", message: err.message });
       }
     }
   } finally {

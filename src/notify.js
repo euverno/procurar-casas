@@ -28,6 +28,49 @@ export function buildMessage(searchName, listings, siteLabel) {
   return `${head}\n\n${body}`;
 }
 
+/** Monta a notificação de um único imóvel (com foto, no WhatsApp). */
+export function buildListingCaption(searchName, listing, siteLabel) {
+  const meta = [siteLabel(listing.site), listing.price != null ? brl(listing.price) : null, listing.location]
+    .filter(Boolean)
+    .join(" • ");
+  const title = String(listing.title ?? "Imóvel").slice(0, 220);
+  return `🆕 *NOVO ACHADO* — ${searchName}\n${title}\n${meta}\n${listing.url}`;
+}
+
+/** Resumo diário com os imóveis achados nas últimas 24h. */
+export function buildDigestMessage(listings, siteLabel) {
+  const head = `📊 *Resumo do dia* — ${listings.length} ${listings.length === 1 ? "imóvel novo" : "imóveis novos"}`;
+  const body = listings
+    .map((l) => {
+      const meta = [siteLabel(l.site), l.price != null ? brl(l.price) : null, l.location].filter(Boolean).join(" • ");
+      return `${l.title}\n${meta}\n${l.url}`;
+    })
+    .join("\n\n");
+  return `${head}\n\n${body}`;
+}
+
+/**
+ * Notifica os anúncios novos.
+ * No WhatsApp manda um card com foto por imóvel (mais fácil de ver do que um
+ * bloco enorme). Nos outros canais mantém a mensagem única.
+ */
+export async function notifyListings(notifyCfg, { searchName, listings, siteLabel, dryRun = false }) {
+  const channel = notifyCfg?.channel ?? "console";
+  if (dryRun || channel === "console") {
+    return notify(notifyCfg, buildMessage(searchName, listings, siteLabel), { dryRun });
+  }
+  if (channel === "whatsapp-web") {
+    const { sendBatch } = await import("./whatsapp-web.js");
+    const items = listings.map((l) => ({
+      imageUrl: l.image || null,
+      caption: buildListingCaption(searchName, l, siteLabel),
+    }));
+    await sendBatch(items);
+    return { ok: true, channel };
+  }
+  return notify(notifyCfg, buildMessage(searchName, listings, siteLabel));
+}
+
 async function withRetry(fn, attempts = 3) {
   let lastErr;
   for (let i = 1; i <= attempts; i++) {

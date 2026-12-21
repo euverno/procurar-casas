@@ -85,13 +85,15 @@ function selfJid(sock) {
 }
 
 /**
- * Envia uma mensagem para o próprio número (chat "Mensagens para mim mesmo").
- * Abre a conexão, envia, espera o servidor confirmar e fecha.
+ * Envia várias mensagens numa única conexão.
+ * items: [{ text }] ou [{ imageUrl, caption }]
  */
-export async function sendToSelf(text, { timeoutMs = 45000 } = {}) {
+export async function sendBatch(items, { timeoutMs } = {}) {
   if (!isLinked()) {
     throw new Error("WhatsApp não pareado. Rode `npm run link:whatsapp` e escaneie o QR uma vez.");
   }
+
+  const limit = timeoutMs ?? Math.max(60000, items.length * 12000);
 
   return new Promise((resolvePromise, rejectPromise) => {
     let sock;
@@ -110,7 +112,7 @@ export async function sendToSelf(text, { timeoutMs = 45000 } = {}) {
 
     const timer = setTimeout(() => {
       done(new Error(needsQr ? "Sessão do WhatsApp caiu (precisa parear de novo: npm run link:whatsapp)" : "WhatsApp demorou demais para responder"));
-    }, timeoutMs);
+    }, limit);
 
     connect({
       onQr: () => {
@@ -130,7 +132,20 @@ export async function sendToSelf(text, { timeoutMs = 45000 } = {}) {
         sock = s;
         try {
           const jid = selfJid(s);
-          await s.sendMessage(jid, { text });
+          for (const item of items) {
+            if (item.imageUrl) {
+              const caption = String(item.caption ?? "").slice(0, 1024);
+              try {
+                await s.sendMessage(jid, { image: { url: item.imageUrl }, caption });
+              } catch {
+                // imagem quebrou/expirada: manda só o texto, sem perder o aviso
+                await s.sendMessage(jid, { text: caption });
+              }
+            } else {
+              await s.sendMessage(jid, { text: String(item.text ?? "") });
+            }
+            await sleep(500);
+          }
           // Dá tempo do servidor confirmar antes de encerrar a conexão.
           await sleep(1500);
           done(null);
@@ -143,3 +158,12 @@ export async function sendToSelf(text, { timeoutMs = 45000 } = {}) {
     }).catch((err) => done(err));
   });
 }
+
+/**
+ * Envia uma mensagem para o próprio número (chat "Mensagens para mim mesmo").
+ * Abre a conexão, envia, espera o servidor confirmar e fecha.
+ */
+export async function sendToSelf(text, { timeoutMs = 45000 } = {}) {
+  return sendBatch([{ text }], { timeoutMs });
+}
+

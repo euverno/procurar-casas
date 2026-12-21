@@ -37,7 +37,17 @@ export class Store {
         new_count  INTEGER DEFAULT 0,
         errors     TEXT
       );
+      CREATE TABLE IF NOT EXISTS meta (
+        key   TEXT PRIMARY KEY,
+        value TEXT
+      );
     `);
+
+    // Limpa anúncios falsos que o Facebook às vezes devolve quando a página do
+    // item não abre (título "(5) Marketplace", preço/local de outro anúncio).
+    this.db.exec(
+      `DELETE FROM listings WHERE site = 'facebook' AND title GLOB '([0-9])*Marketplace*'`,
+    );
     this._has = this.db.prepare("SELECT 1 FROM listings WHERE uid = ?");
     this._isChecked = this.db.prepare("SELECT 1 FROM checked WHERE uid = ?");
     this._markChecked = this.db.prepare(
@@ -82,6 +92,36 @@ export class Store {
   startRun() {
     const r = this.db.prepare("INSERT INTO runs (started_at) VALUES (?)").run(new Date().toISOString());
     return Number(r.lastInsertRowid);
+  }
+
+  getMeta(key) {
+    return this.db.prepare("SELECT value FROM meta WHERE key = ?").get(key)?.value ?? null;
+  }
+
+  setMeta(key, value) {
+    this.db
+      .prepare("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .run(key, String(value));
+  }
+
+  /** Anúncios achados desde uma data ISO (para resumo diário e app). */
+  listingsSince(iso) {
+    return this.db
+      .prepare(
+        `SELECT uid, site, title, price, location, url, image, search, first_seen
+           FROM listings WHERE first_seen >= ? ORDER BY first_seen DESC`,
+      )
+      .all(iso);
+  }
+
+  /** Todos os anúncios (mais recentes primeiro), para montar o app. */
+  allListings(limit = 1000) {
+    return this.db
+      .prepare(
+        `SELECT uid, site, title, price, location, url, image, search, first_seen
+           FROM listings ORDER BY first_seen DESC LIMIT ?`,
+      )
+      .all(limit);
   }
 
   finishRun(id, { found, newCount, errors }) {

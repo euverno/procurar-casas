@@ -43,6 +43,13 @@ export async function readItemDetail(page, href, timeout) {
   await page.goto(href, { waitUntil: "domcontentloaded", timeout });
   await sleep(1800);
 
+  // Se o Facebook redirecionou (login/checkpoint/item removido), a página não
+  // é o anúncio: os metadados viriam genéricos ("(5) Marketplace") e o preço
+  // seria de outro imóvel. Melhor falhar e tentar de novo na próxima rodada.
+  if (!/\/marketplace\/item\//.test(page.url())) {
+    throw new Error("Facebook não abriu o anúncio (redirecionou para outra página).");
+  }
+
   // Expande a descrição ("… Ver mais"), quando existir.
   await page
     .evaluate(() => {
@@ -88,8 +95,12 @@ export async function readItemDetail(page, href, timeout) {
         break;
       }
     }
-    return { title, desc, priceLine, location };
+    return { title, desc, priceLine, location, image: meta("og:image") || "" };
   });
+
+  if (!info.title || info.title.length < 4 || /^\(\d+\)\s*Marketplace\b/i.test(info.title)) {
+    throw new Error("Facebook devolveu uma página genérica em vez do anúncio.");
+  }
 
   return {
     title: info.title,
@@ -97,6 +108,7 @@ export async function readItemDetail(page, href, timeout) {
     price: parsePrice(info.priceLine),
     location: info.location,
     bedrooms: parseBedrooms(`${info.title} ${info.desc}`),
+    image: info.image || null,
   };
 }
 
@@ -167,6 +179,7 @@ export async function scrapeFacebook(context, search, cfg) {
         price: detail.price ?? parsed.price,
         location: detail.location ?? parsed.location,
         bedrooms: detail.bedrooms ?? parsed.bedrooms,
+        image: detail.image ?? parsed.image,
         description: clean(
           `${detail.title} ${detail.description} ${detail.location ?? ""} ${parsed.description}`,
         ).slice(0, 3000),

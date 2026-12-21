@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meus Achados — aluguéis</title>
+  <meta name="description" content="Imóveis para alugar encontrados pelo robô, com foto, preço e link.">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Meus Achados">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <section id="lock" class="lock">
+    <div class="lock-card">
+      <div class="logo">🏠</div>
+      <h1>Meus Achados</h1>
+      <p>Casas e apartamentos para alugar em Recife e Jaboatão, atualizados pelo robô.<br>Digite seu PIN para abrir.</p>
+      <form id="pin-form" autocomplete="on">
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" maxlength="24" required>
+        <label class="remember"><input id="remember" type="checkbox" checked> Lembrar neste aparelho</label>
+        <button type="submit" id="enter">Entrar</button>
+      </form>
+      <p id="pin-error" class="error" hidden></p>
+      <p class="hint">O PIN está no secret <code>APP_PIN</code> do GitHub (e em <code>data/app-pin.txt</code> no Mac).</p>
+    </div>
+  </section>
+
+  <main id="app" hidden>
+    <header class="top">
+      <div class="brand">
+        <span class="brand-icon">🏠</span>
+        <div>
+          <strong>Meus Achados</strong>
+          <small id="updated">—</small>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="install" class="ghost" hidden>Instalar</button>
+        <button id="refresh" class="ghost" title="Atualizar agora">⟳</button>
+        <button id="logout" class="ghost" title="Sair">Sair</button>
+      </div>
+    </header>
+
+    <section class="filters">
+      <input id="q" type="search" placeholder="Buscar título, bairro, site..." autocomplete="off">
+      <div class="chips" role="tablist">
+        <button class="chip active" data-filter="all">Todos <b id="c-all">0</b></button>
+        <button class="chip" data-filter="new">Novos <b id="c-new">0</b></button>
+        <button class="chip" data-filter="fav">Favoritos <b id="c-fav">0</b></button>
+      </div>
+      <select id="site" aria-label="Site">
+        <option value="all">Todos os sites</option>
+        <option value="olx">OLX</option>
+        <option value="facebook">Marketplace</option>
+      </select>
+    </section>
+
+    <section id="grid" class="grid"></section>
+    <p id="empty" class="empty" hidden>Nenhum imóvel com esses filtros.</p>
+
+    <footer class="foot">
+      <span>Atualiza sozinho a cada varredura do robô.</span>
+      <span id="count"></span>
+    </footer>
+  </main>
+
+  <script src="./app.js" type="module"></script>
+</body>
+</html>
