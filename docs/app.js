@@ -13,6 +13,7 @@ const esc = (s) =>
 const brl = (v) =>
   v == null ? "preço não informado" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const siteName = (s) => (s === "olx" ? "OLX" : s === "facebook" ? "Marketplace" : s);
+const typeName = (t) => (t === "casa" ? "Casa" : t === "kit" ? "Kit" : "Apartamento");
 const shortSearch = (s) => String(s ?? "").split(" — ")[0];
 const icon = (name) =>
   `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
@@ -67,6 +68,7 @@ const state = {
   seen: readSet(LS_SEEN),
   fav: readSet(LS_FAV),
   filter: "all",
+  type: "all",
   site: "all",
   q: "",
   pin: "",
@@ -90,6 +92,7 @@ function currentListings() {
   const q = state.q.trim().toLowerCase();
   return all.filter((l) => {
     if (state.site !== "all" && l.site !== state.site) return false;
+    if (state.type !== "all" && (l.type || "apartamento") !== state.type) return false;
     if (state.filter === "new" && state.seen.has(l.id)) return false;
     if (state.filter === "fav" && !state.fav.has(l.id)) return false;
     if (q) {
@@ -120,7 +123,7 @@ function cardHtml(l) {
       <h2>${esc(l.title)}</h2>
       <p class="price">${brl(l.price)}</p>
       ${l.location ? `<p class="location">${esc(l.location)}</p>` : ""}
-      <p class="when">${esc(timeAgo(l.at))}${l.search ? ` · ${esc(shortSearch(l.search))}` : ""}</p>
+      <p class="when">${esc(typeName(l.type))} · ${esc(timeAgo(l.at))}${l.search ? ` · ${esc(shortSearch(l.search))}` : ""}</p>
       <div class="card-actions">
         <a class="open-link" href="${esc(l.url)}" target="_blank" rel="noopener" data-open>Ver anúncio ${icon("arrow")}</a>
         <button class="icon-btn fav ${fav ? "is-on" : ""}" data-fav aria-pressed="${fav}" aria-label="${favLabel}" title="${favLabel}">${icon("heart")}</button>
@@ -254,15 +257,28 @@ $("#site").addEventListener("change", (ev) => {
   render();
 });
 
-document.querySelectorAll(".seg").forEach((seg) => {
+document.querySelectorAll(".seg[data-filter]").forEach((seg) => {
   seg.addEventListener("click", () => {
-    document.querySelectorAll(".seg").forEach((s) => {
+    document.querySelectorAll(".seg[data-filter]").forEach((s) => {
       s.classList.remove("is-active");
       s.setAttribute("aria-selected", "false");
     });
     seg.classList.add("is-active");
     seg.setAttribute("aria-selected", "true");
     state.filter = seg.dataset.filter;
+    render();
+  });
+});
+
+document.querySelectorAll(".seg[data-type]").forEach((seg) => {
+  seg.addEventListener("click", () => {
+    document.querySelectorAll(".seg[data-type]").forEach((s) => {
+      s.classList.remove("is-active");
+      s.setAttribute("aria-selected", "false");
+    });
+    seg.classList.add("is-active");
+    seg.setAttribute("aria-selected", "true");
+    state.type = seg.dataset.type;
     render();
   });
 });

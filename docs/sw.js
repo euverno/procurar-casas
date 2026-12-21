@@ -1,5 +1,5 @@
 /* Service worker: app instalável e funcionando offline com os últimos dados. */
-const SHELL = "meus-achados-shell-v2";
+const SHELL = "meus-achados-shell-v3";
 const DATA = "meus-achados-data-v1";
 const ASSETS = ["./", "./index.html", "./tokens.css", "./app.js", "./style.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png"];
 

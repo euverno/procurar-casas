@@ -13,6 +13,7 @@ import { createCipheriv, createHash, pbkdf2Sync } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Store } from "../src/db.js";
+import { classifyListing } from "../src/classify.js";
 
 const OUT = resolve("./docs/data.enc.json");
 const ITERATIONS = 150000;
@@ -47,6 +48,7 @@ const listings = rows
     url: r.url,
     image: r.image,
     search: r.search,
+    type: r.type || classifyListing(r),
     at: r.first_seen,
   }));
 

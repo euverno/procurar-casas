@@ -1,4 +1,5 @@
 import { parseBedrooms } from "./util.js";
+import { classifyListing } from "./classify.js";
 
 /** minúsculas e sem acento, para comparar "Setúbal" com "setubal". */
 function fold(str) {
@@ -27,8 +28,10 @@ export function matchesFilters(listing, filters = {}) {
     minPrice = 0,
     maxPrice = Infinity,
     minBedrooms = null,
+    kitMinBedrooms = 1,
     mustInclude = [],
     mustExclude = [],
+    allowedTypes = null,
   } = filters;
 
   const haystack = fold(`${listing.title} ${listing.description ?? ""} ${listing.location ?? ""}`);
@@ -50,10 +53,17 @@ export function matchesFilters(listing, filters = {}) {
     if (listing.price > maxPrice) return { ok: false, reason: `preço acima do máximo (${listing.price})` };
   }
 
-  if (minBedrooms != null) {
+  const type = listing.type ?? classifyListing(listing);
+  if (Array.isArray(allowedTypes) && allowedTypes.length && !allowedTypes.includes(type)) {
+    return { ok: false, reason: `tipo não aceito nesta busca (${type})` };
+  }
+
+  // Kitnet/studio aceita menos quartos que casa/apartamento (ex.: 1º).
+  const minBeds = type === "kit" ? kitMinBedrooms : minBedrooms;
+  if (minBeds != null) {
     const q = listing.bedrooms ?? parseBedrooms(haystack);
     // Só reprova quando temos certeza de que é menor.
-    if (q != null && q < minBedrooms) return { ok: false, reason: `menos de ${minBedrooms} quartos (${q})` };
+    if (q != null && q < minBeds) return { ok: false, reason: `menos de ${minBeds} quartos (${q})` };
   }
 
   return { ok: true };

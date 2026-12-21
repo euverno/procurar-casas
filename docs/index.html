@@ -65,7 +65,15 @@
           <input id="q" type="search" placeholder="Buscar título, bairro ou site" aria-label="Buscar" autocomplete="off">
         </div>
         <div class="filter-row">
-          <div class="segmented" role="tablist" aria-label="Filtrar imóveis">
+          <div class="segmented" role="tablist" aria-label="Tipo de imóvel">
+            <button class="seg is-active" data-type="all" role="tab" aria-selected="true">Todos</button>
+            <button class="seg" data-type="casa" role="tab" aria-selected="false">Casas</button>
+            <button class="seg" data-type="apartamento" role="tab" aria-selected="false">Apartamentos</button>
+            <button class="seg" data-type="kit" role="tab" aria-selected="false">Kits</button>
+          </div>
+        </div>
+        <div class="filter-row">
+          <div class="segmented" role="tablist" aria-label="Situação">
             <button class="seg is-active" data-filter="all" role="tab" aria-selected="true">Todos <b id="c-all">0</b></button>
             <button class="seg" data-filter="new" role="tab" aria-selected="false">Novos <b id="c-new">0</b></button>
             <button class="seg" data-filter="fav" role="tab" aria-selected="false">Favoritos <b id="c-fav">0</b></button>

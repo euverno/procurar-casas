@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { parseCard } from "../src/scrapers/common.js";
 import { matchesFilters } from "../src/filters.js";
+import { classifyListing } from "../src/classify.js";
 import { buildMessage } from "../src/notify.js";
 import { parsePrice, parseBedrooms, idFromUrl } from "../src/util.js";
 
@@ -98,6 +99,34 @@ test("bairro como palavra inteira (pina ≠ campina) e sem acento", () => {
   assert.equal(matchesFilters({ title: "Casa na Campina do Barreto" }, f).ok, false);
   assert.equal(matchesFilters({ title: "Casa no Pina" }, f).ok, true);
   assert.equal(matchesFilters({ title: "Casa em Setúbal" }, { mustInclude: ["setubal"] }).ok, true);
+});
+
+test("classificação casa / apartamento / kit", () => {
+  assert.equal(classifyListing({ title: "Casa mobiliada em Piedade com 2 quartos" }), "casa");
+  assert.equal(classifyListing({ title: "ALUGA-SE CASA COM 1º ANDAR" }), "casa");
+  assert.equal(classifyListing({ title: "Alugo apartamento próximo ao mercado" }), "apartamento");
+  assert.equal(classifyListing({ title: "ALUGA-SE APARTAMENTOS" }), "apartamento");
+  assert.equal(classifyListing({ title: "Kitnet mobiliada no Pina" }), "kit");
+  assert.equal(classifyListing({ title: "Studio para alugar" }), "kit");
+  assert.equal(classifyListing({ title: "Quarto e sala em Setúbal" }), "kit");
+  assert.equal(classifyListing({ title: "Flat 1 quarto" }), "kit");
+  assert.equal(classifyListing({ title: "Espaço amplo 2 quartos", description: "Apartamento com suíte" }), "apartamento");
+  assert.equal(classifyListing({ title: "2 QUARTOS NO PINA" }), "apartamento");
+});
+
+test("kitnet aceita 1 quarto sem liberar apartamento de 1 quarto", () => {
+  const f = { minBedrooms: 2, kitMinBedrooms: 1 };
+  assert.equal(matchesFilters({ title: "Kitnet no Pina", bedrooms: 1, price: 900 }, f).ok, true);
+  assert.equal(matchesFilters({ title: "Studio mobiliado", price: 1100 }, f).ok, true);
+  assert.equal(matchesFilters({ title: "Apartamento 1 quarto no Pina", bedrooms: 1, price: 1100 }, f).ok, false);
+  assert.equal(matchesFilters({ title: "Apartamento 2 quartos no Pina", bedrooms: 2, price: 1400 }, f).ok, true);
+  assert.equal(matchesFilters({ title: "Kitnet no Pina", price: 1600 }, { ...f, maxPrice: 1500 }).ok, false);
+});
+
+test("allowedTypes restringe a busca a um tipo", () => {
+  const f = { allowedTypes: ["kit"], minBedrooms: 2, kitMinBedrooms: 1 };
+  assert.equal(matchesFilters({ title: "Kitnet no Pina", bedrooms: 1, price: 1000 }, f).ok, true);
+  assert.equal(matchesFilters({ title: "Casa no Pina", bedrooms: 2, price: 1000 }, f).ok, false);
 });
 
 test("mensagem de notificação", () => {

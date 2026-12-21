@@ -38,8 +38,9 @@
         "minPrice": 800,
         "maxPrice": 3500,
         "minBedrooms": 2,
+        "kitMinBedrooms": 1,
         "mustInclude": [],
-        "mustExclude": ["kitnet", "república", "vaga", "quarto individual"]
+        "mustExclude": ["república", "vaga", "quarto individual"]
       }
     }
   ]

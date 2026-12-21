@@ -212,8 +212,10 @@ npm run set:telegram -- TOKEN 987654321
     "minPrice": 1200,
     "maxPrice": 3500,
     "minBedrooms": 2,
+    "kitMinBedrooms": 1,
+    "allowedTypes": null,
     "mustInclude": ["casa", "sobrado"],
-    "mustExclude": ["kitnet", "república", "vaga de garagem"]
+    "mustExclude": ["república", "vaga de garagem"]
   }
 }
 ```
@@ -223,6 +225,11 @@ npm run set:telegram -- TOKEN 987654321
   `https://www.olx.com.br/imoveis/aluguel/estado-sp/sao-paulo-e-regiao/pinheiros`
 - **`maxPrice: null`** = sem limite.
 - **`minBedrooms`**: só descarta quando o anúncio informa menos quartos.
+- **`kitMinBedrooms`** (padrão `1`): mínimo de quartos para kitnet/studio/flat
+  ("quarto e sala"). O robô classifica cada anúncio em `casa`, `apartamento`
+  ou `kit` pelo título (e descrição, se o título não disser).
+- **`allowedTypes`**: restringe a busca a alguns tipos, ex. `["kit"]` para uma
+  busca só de kitnets; `null` aceita os três.
 - Várias buscas no mesmo `searches` → uma mensagem para cada uma.
 
 ## Comandos úteis
@@ -246,7 +253,8 @@ node src/index.js --stats      # quantos anúncios já vistos
 **https://euverno.github.io/procurar-casas/**
 
 Um app instalável (ícone na tela inicial) com **todos os imóveis encontrados**,
-foto, preço, bairro, link, filtros (todos / novos / favoritos / busca / site).
+foto, preço, bairro, link, filtros (tipo: todos / casas / apartamentos / kits;
+todos / novos / favoritos; busca; site).
 - Os dados ficam **criptografados com o seu PIN** (AES-256-GCM); sem o PIN
   ninguém lê o arquivo, mesmo com o repositório público.
 - **Favoritos** e **"já vi"** ficam salvos só no seu celular.

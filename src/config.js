@@ -12,7 +12,15 @@ const DEFAULTS = {
     maxItemsPerSearch: 40,
   },
   notify: { channel: "console", digest: true, maxItemsPerMessage: 8 },
-  filters: { minPrice: 0, maxPrice: Infinity, minBedrooms: null, mustInclude: [], mustExclude: [] },
+  filters: {
+    minPrice: 0,
+    maxPrice: Infinity,
+    minBedrooms: null,
+    kitMinBedrooms: 1,
+    mustInclude: [],
+    mustExclude: [],
+    allowedTypes: null,
+  },
   searches: [],
 };
 

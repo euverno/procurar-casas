@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { classifyListing } from "./classify.js";
 
 /**
  * Guarda os anúncios já vistos para nunca notificar a mesma casa duas vezes.
@@ -43,19 +44,33 @@ export class Store {
       );
     `);
 
+    // Colunas novas em bancos antigos (migração suave).
+    const cols = this.db.prepare("PRAGMA table_info(listings)").all();
+    if (!cols.some((c) => c.name === "type")) {
+      this.db.exec("ALTER TABLE listings ADD COLUMN type TEXT");
+    }
+
     // Limpa anúncios falsos que o Facebook às vezes devolve quando a página do
     // item não abre (título "(5) Marketplace", preço/local de outro anúncio).
     this.db.exec(
       `DELETE FROM listings WHERE site = 'facebook' AND title GLOB '([0-9])*Marketplace*'`,
     );
+
+    // Preenche o tipo de imóvel de anúncios antigos (casa / apartamento / kit).
+    const pendingType = this.db.prepare("SELECT uid, title FROM listings WHERE type IS NULL OR type = ''").all();
+    if (pendingType.length) {
+      const setType = this.db.prepare("UPDATE listings SET type = ? WHERE uid = ?");
+      for (const row of pendingType) setType.run(classifyListing({ title: row.title }), row.uid);
+    }
+
     this._has = this.db.prepare("SELECT 1 FROM listings WHERE uid = ?");
     this._isChecked = this.db.prepare("SELECT 1 FROM checked WHERE uid = ?");
     this._markChecked = this.db.prepare(
       "INSERT INTO checked (uid, site, checked_at) VALUES (?, ?, ?) ON CONFLICT(uid) DO NOTHING",
     );
     this._insert = this.db.prepare(`
-      INSERT INTO listings (uid, site, search, title, url, price, location, image, first_seen)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO listings (uid, site, search, title, url, price, location, image, first_seen, type)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(uid) DO NOTHING
     `);
   }
@@ -85,6 +100,7 @@ export class Store {
       listing.location ?? null,
       listing.image ?? null,
       new Date().toISOString(),
+      listing.type ?? classifyListing(listing),
     );
     return res.changes > 0;
   }
@@ -108,7 +124,7 @@ export class Store {
   listingsSince(iso) {
     return this.db
       .prepare(
-        `SELECT uid, site, title, price, location, url, image, search, first_seen
+        `SELECT uid, site, title, price, location, url, image, search, type, first_seen
            FROM listings WHERE first_seen >= ? ORDER BY first_seen DESC`,
       )
       .all(iso);
@@ -118,7 +134,7 @@ export class Store {
   allListings(limit = 1000) {
     return this.db
       .prepare(
-        `SELECT uid, site, title, price, location, url, image, search, first_seen
+        `SELECT uid, site, title, price, location, url, image, search, type, first_seen
            FROM listings ORDER BY first_seen DESC LIMIT ?`,
       )
       .all(limit);
