@@ -1,0 +1,45 @@
+{
+  "browser": {
+    "headless": true,
+    "profileDir": "./data/chrome-profile",
+    "timeoutMs": 60000,
+    "maxItemsPerSearch": 40
+  },
+  "notify": {
+    "channel": "console",
+    "maxItemsPerMessage": 8,
+    "telegram": { "botToken": "", "chatId": "" },
+    "whatsapp": { "phone": "+5511999999999", "apiKey": "" },
+    "twilio": {
+      "accountSid": "",
+      "authToken": "",
+      "from": "+14155238886",
+      "to": "+5511999999999",
+      "whatsapp": true
+    }
+  },
+  "searches": [
+    {
+      "name": "Casa para alugar em Pinheiros (SP)",
+      "enabled": true,
+      "sites": ["olx", "facebook"],
+      "olx": {
+        "category": "imoveis/aluguel",
+        "state": "sp",
+        "region": "sao-paulo-e-regiao",
+        "query": "casa aluguel pinheiros"
+      },
+      "facebook": {
+        "city": "saopaulo",
+        "query": "casa alugar pinheiros"
+      },
+      "filters": {
+        "minPrice": 800,
+        "maxPrice": 3500,
+        "minBedrooms": 2,
+        "mustInclude": [],
+        "mustExclude": ["kitnet", "república", "vaga", "quarto individual"]
+      }
+    }
+  ]
+}

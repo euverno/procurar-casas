@@ -1,0 +1,35 @@
+{
+  "name": "procurar-casas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Monitor de casas para alugar (OLX + Facebook Marketplace) com notificacao por WhatsApp/Telegram",
+  "scripts": {
+    "start": "node src/index.js",
+    "once": "node src/index.js --once",
+    "dry": "node src/index.js --dry-run",
+    "headful": "node src/index.js --headful",
+    "setup": "node scripts/setup.js",
+    "test": "node scripts/selftest.js",
+    "test:notify": "node scripts/test-notify.js",
+    "set:whatsapp": "node scripts/set-whatsapp.js",
+    "set:telegram": "node scripts/set-telegram.js",
+    "link:whatsapp": "node scripts/link-whatsapp.js",
+    "login:facebook": "node scripts/login-facebook.js",
+    "export:fb": "node scripts/export-fb-session.js",
+    "state:pack": "node scripts/state.js pack",
+    "state:unpack": "node scripts/state.js unpack",
+    "schedule:install": "node scripts/schedule.js install",
+    "schedule:remove": "node scripts/schedule.js remove",
+    "schedule:status": "node scripts/schedule.js status"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.2.4",
+    "playwright": "^1.49.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

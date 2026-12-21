@@ -1,0 +1,77 @@
+name: Monitor de aluguéis
+
+# Roda sozinho a cada 30 min e também pode ser disparado à mão na aba "Actions".
+# O estado (banco de anúncios vistos, sessão do WhatsApp e cookies do Facebook)
+# fica criptografado no branch `state` deste mesmo repositório.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monitor-alugueis
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BROWSER_STORAGE_STATE: ./data/fb-session.json
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependências
+        run: npm ci
+
+      - name: Chromium (só se não houver Chrome no sistema)
+        run: |
+          if [ ! -x /opt/google/chrome/chrome ] && ! command -v google-chrome >/dev/null 2>&1; then
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Restaurar estado criptografado (branch state)
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: |
+          if ! git fetch --depth=1 origin +refs/heads/state:refs/remotes/origin/state; then
+            echo "::error::Branch 'state' ainda não existe. Rode o passo 'Enviar estado inicial' do README no seu computador."
+            exit 1
+          fi
+          git show refs/remotes/origin/state:state.enc > /tmp/state.enc
+          node scripts/state.js unpack /tmp/state.enc
+
+      - name: Rodar o monitor (OLX + Facebook → WhatsApp)
+        run: npm start
+
+      - name: Salvar estado atualizado (branch state)
+        if: always()
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: |
+          if [ ! -f config.json ] || [ ! -f data/state.db ]; then
+            echo "Sem estado para salvar."
+            exit 0
+          fi
+          node scripts/state.js pack /tmp/state.enc
+          BLOB=$(git hash-object -w /tmp/state.enc)
+          TREE=$(printf '100644 blob %s\tstate.enc\n' "$BLOB" | git mktree)
+          OLD_TREE=$(git rev-parse -q --verify refs/remotes/origin/state^{tree} 2>/dev/null || true)
+          if [ "$TREE" = "$OLD_TREE" ]; then
+            echo "Estado sem mudanças."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          COMMIT=$(echo "estado: $(date -u +%FT%TZ)" | git commit-tree "$TREE")
+          git push --force origin "$COMMIT:refs/heads/state"
