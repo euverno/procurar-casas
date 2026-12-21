@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
+    inputs:
+      testar_whatsapp:
+        description: "Só enviar uma mensagem de teste no WhatsApp (não varre anúncios)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -52,7 +57,12 @@ jobs:
           node scripts/state.js unpack /tmp/state.enc
 
       - name: Rodar o monitor (OLX + Facebook → WhatsApp)
+        if: ${{ !inputs.testar_whatsapp }}
         run: npm start
+
+      - name: Testar notificação no WhatsApp
+        if: ${{ inputs.testar_whatsapp }}
+        run: npm run test:notify
 
       - name: Salvar estado atualizado (branch state)
         if: always()
